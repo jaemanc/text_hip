@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:text_hip/ui/navigation/main_nav.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -18,19 +20,41 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _isLoading = true;
     });
-    // Fake delay to simulate network call, always succeed
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
-    Get.offAll(const MainNav());
+
+    try {
+      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+      final user = credential.user;
+      final uid = user?.uid ?? _emailController.text.trim();
+      final token =
+          user != null
+              ? (await user.getIdToken()) ?? 'test_token'
+              : 'test_token';
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('currentUserId', uid);
+      await prefs.setString('authToken', token);
+
+      if (!mounted) return;
+      Get.offAll(const MainNav());
+    } catch (e) {
+      if (!mounted) return;
+      Get.snackbar('로그인 실패', e.toString());
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Login'),
-        centerTitle: false,
-      ),
+      appBar: AppBar(title: const Text('Login'), centerTitle: false),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -52,21 +76,20 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: _passwordController,
-              decoration: const InputDecoration(
-                labelText: 'Password',
-              ),
+              decoration: const InputDecoration(labelText: 'Password'),
               obscureText: true,
             ),
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: _isLoading ? null : _login,
-              child: _isLoading
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Login (Test Success)'),
+              child:
+                  _isLoading
+                      ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                      : const Text('Login (Test Success)'),
             ),
             const SizedBox(height: 12),
             Text(
@@ -80,4 +103,3 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-

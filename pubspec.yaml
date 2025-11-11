@@ -37,12 +37,13 @@ dependencies:
 
   # State management and DI
   get: ^4.6.6
-
+  shared_preferences: ^2.5.3
   # Firebase core + services
-  firebase_core: ^3.6.0
-  firebase_auth: ^5.3.1
+  firebase_core: ^3.15.2
+  firebase_auth: ^5.7.0
   cloud_firestore: ^5.4.4
   google_fonts: ^6.2.1
+  flutter_dotenv: ^5.1.0
 
 dev_dependencies:
   flutter_test:
@@ -65,6 +66,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - .env
 
   # To add assets to your application, add an assets section, like this:
   # assets:
